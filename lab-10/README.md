@@ -1,6 +1,7 @@
 # Lab 10: Search and Recursion — Detailed Study Guide
 
-**Course:** COMP1010 - Introduction to Programming  
+**Course:** COMP1010 - Introduction to Programming
+
 **Preparation:** Lecture 18 (Binary Search) and Lecture 19 (Recursion), along with functions, lists, strings, conditions, and loops from earlier lectures.
 
 This guide supports **IPRFAL261–IPRFAL264**. It uses independent examples to explain the ideas behind the lab, including boundary cases and debugging techniques. Use the official Lab 10 handout for your section: each section has its own problem contexts and function requirements.
