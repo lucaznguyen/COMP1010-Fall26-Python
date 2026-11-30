@@ -110,6 +110,56 @@ If the middle value is too small, the next candidate interval begins at `mid + 1
 
 For an independent missing-target trace, searching for `12` in the same list checks indexes `4`, `1`, `2`, and `3`; the remaining interval then becomes empty. Notice that `12` could fall between two values without being present.
 
+### Visualization: target found at the edge
+
+Suppose the target is `18` in this shorter list:
+
+```text
+Index:     0    1    2    3    4    5    6
+Value:     3    7   12   18   25   31   44
+          low             mid            high
+```
+
+The middle value is already the target, so return index `3`. Now search for `44` instead:
+
+```text
+Step 1: [3, 7, 12, 18, 25, 31, 44]   middle = 18; 44 is larger
+                   ^
+Step 2:                [25, 31, 44]   middle = 31; 44 is larger
+                            ^
+Step 3:                         [44]   middle = 44; found at index 6
+                                 ^
+```
+
+The brackets show the part still under consideration. The indexes are still those of the **original** list. A target at either end must not be accidentally excluded.
+
+### Visualization: target between two values
+
+Search for `14` in `[2, 5, 9, 16, 21, 30]` using inclusive endpoints:
+
+| Step | Current interval | `low` | `high` | `mid` | Decision |
+| --- | --- | ---: | ---: | ---: | --- |
+| 1 | `[2, 5, 9, 16, 21, 30]` | 0 | 5 | 2 | `9 < 14`: move `low` to 3. |
+| 2 | `[16, 21, 30]` | 3 | 5 | 4 | `21 > 14`: move `high` to 3. |
+| 3 | `[16]` | 3 | 3 | 3 | `16 > 14`: move `high` to 2. |
+| Stop | empty | 3 | 2 | — | `low > high`; there is no match. |
+
+```text
+Index:  0   1   2   3   4   5
+Value:  2   5   9  16  21  30
+                   ^
+              last candidate
+
+After the last comparison: high = 2, low = 3
+                                     empty interval
+```
+
+The final `mid` was a valid position, but the target was absent. Return the specified missing-value marker rather than the closest item or the position where the target could be inserted.
+
+### Check a single remaining item
+
+For `[9]`, the interval starts with `low = high = mid = 0`. Searching for `9` succeeds; searching for `4` moves `high` to `-1`, so the interval becomes empty. The condition `low < high` would skip the only item under the inclusive convention. Likewise, an unsuccessful search can finish with `low` equal to the list length; never read `data[low]` after the interval becomes empty without checking its validity.
+
 ### Inclusive versus half-open intervals
 
 This guide uses an inclusive interval `[low, high]`, initialized with `high = len(data) - 1`. Some references instead use `[low, high)`, where `high` is excluded and can equal `len(data)`. Both conventions can work, but their loop conditions and updates differ. Pick one convention and keep it consistent; do not mix formulas from the two.
@@ -185,6 +235,32 @@ factorial_recursive(4)
 
 Each call has its own `n`. At the base case the calls start returning; the multiplication happens as the waiting calls finish. Test `n = 0` as well as `n = 1` and larger values. Starting the iterative accumulator at `0` would make every product zero, including values that should not be zero.
 
+### Visualization: calls go down, values come back up
+
+For the same factorial function, imagine each call pausing until the call beneath it finishes:
+
+```text
+Calls made                         Values returned
+factorial_recursive(3)  ---- waits ---->  3 * 2 = 6
+  factorial_recursive(2) ---- waits --->  2 * 1 = 2
+    factorial_recursive(1) -- waits -->  1 * 1 = 1
+      factorial_recursive(0) -------->  1   (base case)
+```
+
+The base case returns first. Then the call for `1` returns, followed by the call for `2`, and finally the call for `3`. A call does not continue past the recursive expression until the smaller call returns.
+
+The corresponding loop for `n = 4` also begins with the base value `1`:
+
+| Before or after step | `number` | `result` |
+| --- | ---: | ---: |
+| Before the loop | — | 1 |
+| After multiplying by 1 | 1 | 1 |
+| After multiplying by 2 | 2 | 2 |
+| After multiplying by 3 | 3 | 6 |
+| After multiplying by 4 | 4 | 24 |
+
+When `n = 0`, the loop has no iterations and returns its initial value `1`. This is a useful way to compare an iterative starting state with a recursive base case.
+
 ## 9. Return values and recursive calls
 
 Compare these patterns:
@@ -219,11 +295,46 @@ Independent example: a staircase model starts with `T(0) = 2`, and `T(k) = T(k -
 
 An iterative approach starts at the initial value and performs the specified number of updates. A recursive approach must return the initial value for `k = 0` and relate `T(k)` to `T(k - 1)`. Test zero updates and one update separately; they often reveal off-by-one errors.
 
+### Visualization: one update per step
+
+For `T(0) = 2` and `T(k) = T(k - 1) + 3`, the value after **three** updates is `11`:
+
+```text
+position:     0       1       2       3
+value:        2  -->  5  -->  8  -->  11
+                   +3      +3      +3
+```
+
+The iterative state begins at position `0`. After the first update it represents position `1`, not position `0` again. The recursive definition follows the same relationship in the other direction:
+
+```text
+T(3) = T(2) + 3
+     = (T(1) + 3) + 3
+     = ((T(0) + 3) + 3) + 3
+     = 11
+```
+
+For `k = 0`, there are zero arrows and the answer is the initial value. Write down which step your variables represent before and after an update; this helps avoid an extra or missing iteration.
+
 For a sequence depending on **two** earlier terms, keep the two positions distinct and check both initial cases. Do not replace a required recursive implementation with a loop or a closed-form formula.
 
 ### Repeated calls and performance
 
 Some recursive definitions make two calls at each level and recompute the same smaller values many times. Such a direct implementation can grow exponentially; a loop keeping only the necessary previous values can be much faster. Memoization stores previous results and can reduce repeated work, but only use it if it is consistent with the requested method and course rules. Do not assume every recursive algorithm has logarithmic running time: that property depends on how the problem is divided.
+
+For a small independent two-branch recurrence, suppose `R(0) = R(1) = 1` and `R(k) = R(k - 1) + R(k - 2)` for `k >= 2`. Its call tree for `R(4)` contains repeated subproblems:
+
+```text
+                       R(4)
+                    /        \
+                 R(3)        R(2)  <-- calculated again
+                /    \       /   \
+             R(2)   R(1)   R(1)  R(0)
+             /  \
+          R(1)  R(0)
+```
+
+The two `R(2)` calls have the same input but are separate calls in a direct recursive implementation. The two base cases are both needed, and the returned values must be combined according to the definition. This tree illustrates the cost of repetition; it is not a complete solution to an assigned question.
 
 ### Multiplication, addition, and zero
 
@@ -248,6 +359,25 @@ When comparing positions from opposite ends, an independent string `"cabac"` giv
 
 The middle character at index 2 has no different partner. For even lengths there is no single middle character. For a one-character string, there are no distinct opposite-end pairs. A two-character string has one pair. Make sure each pair is processed once if the task counts pairs.
 
+### Visualization: odd and even lengths
+
+```text
+Odd length:   index     0   1   2   3   4
+              text      r   a   d   a   r
+                        |-----------|
+                            |---|
+                                ^
+                        middle: no distinct partner
+
+Even length:  index     0   1   2   3   4   5
+              text      c   o   l   o   u   r
+                        |-------------------|
+                            |-----------|
+                                |---|
+```
+
+In the even example, the pairs are `(c, r)`, `(o, u)`, and `(l, o)`. The example only shows how positions are paired; a task decides what to do when a pair matches or differs. If the left and right positions have met or crossed, there are no more **distinct** pairs to examine.
+
 ### Cleaning is a separate decision
 
 Some tasks compare text after changing case or removing spaces; others use the original characters. Follow the specified order. For example:
@@ -263,6 +393,33 @@ print(message.replace(" ", ""))   # AbC
 ### Counting and character membership
 
 To count an event, start at zero and add one only when the event happens. Consider a target at the first or last position, repeated targets, and no occurrences. `"A"` and `"a"` are different strings unless the comparison first normalizes case. If a problem forbids `count()`, do not hide that operation in a helper; use the required approach.
+
+### Visualization: a counter changes only on a match
+
+In the independent text `"map-marker"`, suppose the event is seeing a hyphen `-`:
+
+```text
+Character:   m   a   p   -   m   a   r   k   e   r
+Event?       no  no  no  yes  no  no  no  no  no  no
+Count:        0   0   0   1    1   1   1   1   1   1
+```
+
+The final count is `1`. If no character matched, it would remain `0`. For a different task, define the event according to that task before writing the condition; the table is a way to trace state, not a complete lab implementation.
+
+### Recursion on a shrinking range
+
+A helper can represent unfinished work with two positions. The following drawing shows how a range shrinks; it does not decide what a particular lab function should return:
+
+```text
+text:       p   q   r   s   t   u
+indexes:    0   1   2   3   4   5
+call 1:     L-------------------R     L = 0, R = 5
+call 2:         L-----------R         L = 1, R = 4
+call 3:             L---R             L = 2, R = 3
+next:               R   L             L = 3, R = 2: crossed
+```
+
+Decide the result for the completed range before reading positions outside it. When combining information from a recursive call, remember that each call must return the result for its own range.
 
 ## 13. Comparing iterative and recursive results
 
