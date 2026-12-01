@@ -4,7 +4,7 @@
 
 **Preparation:** Sorting and algorithm design from Lecture 17, binary search from Lecture 18, and functions, lists, conditions, and loops from earlier lectures.
 
-This guide describes the revised Lab 10 for **IPRFAL261**. It uses independent examples to explain the ideas behind the lab, including boundary cases and debugging techniques. Other sections should follow their own official handouts.
+This guide supports **IPRFAL261–IPRFAL264**. It uses independent examples to explain the ideas behind the lab, including boundary cases and debugging techniques. Use the official handout for your own section: the sorting rules, search tasks, and input constraints differ between sections.
 
 The lab has **three problems**: Problem 1 is sorting (Easy), Problem 2 is exact binary search (Medium), and Problem 3 is a binary search application (Hard). Submit the same three Python 3 files to both Codeforces and Canvas, following the official instructions.
 
@@ -220,6 +220,23 @@ The table shows only the first four values; continue the same idea for the rest.
 - A function may construct a new list or change an existing list; follow the handout's return requirement. `return` and `print` have different purposes.
 - Follow any restrictions on built-in sorting functions in the handout.
 
+### Descending order and negative values
+
+The order in which counts are read determines the output order. With possible values `0` through `5`, reading counts from `5` down to `0` gives descending order; every occurrence is still included.
+
+For a small range containing negative values, map each allowed value to a non-negative counter index. Suppose the allowed values are `-2` through `2`:
+
+```text
+Value:         -2  -1   0   1   2
+Counter index:  0   1   2   3   4
+```
+
+Adding `2` maps a value to its counter index; subtracting `2` maps the index back to the original value. Check both endpoints and make sure the final output contains the **values**, not the counter indexes. Do not use the value directly as an index when it can be negative: Python would treat `-1` as the last list position.
+
+### Sorting by groups
+
+A rule may ask for one group before another, with each group sorted internally. For example, if a task asks for multiples of three before other values, check both the group rule and the order *within* each group. Repeated values should stay in their assigned group. Also test inputs containing only one group.
+
 
 ## 8. Binary search with repeated values
 
@@ -272,11 +289,11 @@ The diagram shows the output order, not the answers to a specific task. When `n`
 
 ## 11. Test ideas
 
-The following are categories to try with valid inputs. Consult the section 261 handout for exact bounds and expected values.
+The following are categories to try with valid inputs. Consult your section's handout for exact bounds and expected values.
 
 | Topic | Cases to check |
 | --- | --- |
-| Sorting | One value, already sorted, reverse order, all equal, duplicates, negative numbers, and the largest allowed input. |
+| Sorting | One value, already sorted, reverse order, all equal, duplicates, endpoints of the allowed range, negative numbers where allowed, and the largest allowed input. |
 | Exact search | One item present or absent; first, middle and last item; target between neighbours or outside both ends. |
 | Repeated values | All values equal; a group of duplicates at the beginning or end; target absent between groups. |
 | Bounds and ranges | Exact endpoints, lower and upper outside the list, a single-value range, and a range containing no values. |
@@ -309,7 +326,7 @@ These exercises are independent of the assigned problems:
 
 ## 14. Submission checklist
 
-- [ ] I used the official question sheet for my section and completed all three problems.
+- [ ] I used the official question sheet for my own section and completed all three problems.
 - [ ] Problem 1 uses counting sort; Problems 2 and 3 use the binary search methods required by the handout.
 - [ ] My functions have the specified names, parameters, return values, and docstrings, including helpers.
 - [ ] I tested ordinary inputs, duplicates where allowed, missing targets, boundary values, and large inputs.
