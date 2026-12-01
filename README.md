@@ -33,7 +33,7 @@ Each lab folder contains one `README.md` with its tutorial, independent examples
 | 07 | Lists, Iterations and Loops | [Lab 07 guide](lab-07/README.md) |
 | 08 | While Loops, Tuples and Dictionaries | [Lab 08 guide](lab-08/README.md) |
 | 09 | Sorting and Algorithm Design | [Lab 09 guide](lab-09/README.md) |
-| 10 | Search and Recursion | [Lab 10 guide](lab-10/README.md) |
+| 10 | Sorting and Binary Search | [Lab 10 guide](lab-10/README.md) |
 
 ## Lab Assignments
 

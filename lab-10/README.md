@@ -1,21 +1,20 @@
-# Lab 10: Search and Recursion — Detailed Study Guide
+# Lab 10: Sorting and Binary Search — Detailed Study Guide
 
 **Course:** COMP1010 - Introduction to Programming
 
-**Preparation:** Lecture 18 (Binary Search) and Lecture 19 (Recursion), along with functions, lists, strings, conditions, and loops from earlier lectures.
+**Preparation:** Sorting and algorithm design from Lecture 17, binary search from Lecture 18, and functions, lists, conditions, and loops from earlier lectures.
 
 This guide supports **IPRFAL261–IPRFAL264**. It uses independent examples to explain the ideas behind the lab, including boundary cases and debugging techniques. Use the official Lab 10 handout for your section: each section has its own problem contexts and function requirements.
 
-The lab has **three problems**. Problem 1 asks for iterative binary search; Problems 2 and 3 each have an iterative part and a recursive part. Submit the same three Python 3 files to both Codeforces and Canvas, following the official instructions.
+The lab has **three problems**: Problem 1 is sorting (Easy), Problem 2 is exact binary search (Medium), and Problem 3 is a binary search application (Hard). Submit the same three Python 3 files to both Codeforces and Canvas, following the official instructions.
 
 ## What you should be able to do
 
-- Search a sorted list by narrowing an inclusive interval.
-- Explain what `low`, `high`, and `mid` mean and identify when a search has failed.
-- Design an iterative function and a recursive function for the same task.
-- Identify a base case, make progress toward it, and use the value returned by a recursive call.
-- Work with numerical sequences and string positions without confusing indexes and values.
-- Test the smallest and largest permitted inputs, missing targets, odd and even lengths, and other boundary cases.
+- Sort a list of integers using bubble sort and preserve repeated values.
+- Search a sorted list by narrowing an interval.
+- Explain what `low`, `high`, and `mid` mean and identify when a target is missing.
+- Interpret duplicate values, range endpoints, neighbouring values, and tie rules.
+- Test single items, first and last positions, absent targets, duplicates, and maximum inputs.
 - Return results from functions and print exactly the output requested by the handout.
 
 ## 1. Read the contract first
@@ -27,7 +26,7 @@ Before writing code, identify what the program receives, which functions it must
 | Input | How many lines are there? Is each line a number, a list of numbers, a string, or one character? |
 | Assumptions | Is the list already sorted? Are entries distinct? Which inputs are guaranteed valid? |
 | Function | What are its exact name and parameters? What does it return? |
-| Method | Does the part require a loop or recursion? Are certain operations forbidden? |
+| Method | Which sorting or search method is required? Are certain operations forbidden? |
 | Boundaries | What is the smallest allowed input? What does zero mean in this problem? |
 | Output | How many lines are required? Are labels, spaces, or specific capitalization needed? |
 
@@ -170,7 +169,7 @@ This guide uses an inclusive interval `[low, high]`, initialized with `high = le
 - **Can I sort it first?** Sorting changes positions. If a task asks for an index in the original list, sorting it without tracking original positions changes the meaning of the answer. Follow the handout.
 - **What if the target is at the first or last index?** Include those cases in your tests; an incorrect interval update can accidentally skip either boundary.
 - **What if there is one element?** Initially `low == high`; the loop must still examine it.
-- **What if values repeat?** A normal binary search can find a matching position, but not necessarily the first or last duplicate. Check the contract. Lab 10's search lists contain distinct values.
+- **What if values repeat?** A normal binary search can find a matching position, but not necessarily the first or last duplicate. Check the contract. The Medium search list has distinct values; check your Hard problem because its rules can differ.
 - **What if the list is empty?** This lab's search input has at least one item, but in a general function `low = 0`, `high = -1` represents an empty interval.
 
 ## 6. Why the search is efficient
@@ -179,297 +178,139 @@ At each unsuccessful comparison, roughly half of the remaining interval is disca
 
 Avoid slicing the list repeatedly if the function must return an index in the original list: a sliced list has new local indexes and copying it also costs extra time and memory.
 
-## 7. Iteration and recursion
+## 7. Sorting: put values in order
 
-Iteration repeats a body using a loop. Recursion solves a problem by calling the same function on a smaller instance. Both need a stopping condition.
+Sorting arranges values according to a rule. For ascending integer order, smaller values come first; equal values remain present. Negative values come before zero and positive values.
 
-| Iteration | Recursion |
+```text
+Before:  8   2   6   2   5
+After:   2   2   5   6   8
+```
+
+Sorting does not mean deleting duplicates. Check the number of values before and after: both lists contain five values, including two copies of `2`. Follow the assigned method: if the handout requires bubble sort, using `sorted()` or `.sort()` instead does not meet that requirement.
+
+### Bubble sort: one complete pass
+
+Bubble sort compares neighbouring values and swaps them when they are out of ascending order. In this independent example, start with `[8, 2, 6, 2, 5]`:
+
+| Action | List after the action |
 | --- | --- |
-| Keep track of the current state in variables. | Pass the smaller state to another function call. |
-| The loop condition controls when to stop. | A base case returns without another recursive call. |
-| Update the state on each iteration. | Make each recursive call move toward a base case. |
-
-For each recursive design, answer these questions before coding:
-
-1. What does the function return for its current input?
-2. What input is simple enough to answer immediately?
-3. How does the next call make the problem smaller?
-4. How is the smaller result used to produce the current result?
-
-Missing a base case, moving away from it, or failing to use the returned result are common sources of errors.
-
-## 8. An independent recursive example: factorial
-
-For a non-negative integer, factorial is defined by `0! = 1` and `n! = n * (n - 1)!` for `n > 0`. This is a lecture example and is not a Lab 10 question.
-
-```python
-def factorial_iterative(n: int) -> int:
-    """Return n factorial for a non-negative integer n using a loop."""
-    result = 1
-    for number in range(1, n + 1):
-        result *= number
-    return result
-
-
-def factorial_recursive(n: int) -> int:
-    """Return n factorial for a non-negative integer n using recursion."""
-    if n == 0:
-        return 1
-    return n * factorial_recursive(n - 1)
-
-
-print(factorial_iterative(4))  # 24
-print(factorial_recursive(4))  # 24
-```
-
-`factorial_recursive(4)` does not immediately know its final value. It waits for a smaller call:
+| Compare 8 and 2; swap | `[2, 8, 6, 2, 5]` |
+| Compare 8 and 6; swap | `[2, 6, 8, 2, 5]` |
+| Compare 8 and 2; swap | `[2, 6, 2, 8, 5]` |
+| Compare 8 and 5; swap | `[2, 6, 2, 5, 8]` |
 
 ```text
-factorial_recursive(4)
-  = 4 * factorial_recursive(3)
-  = 4 * 3 * factorial_recursive(2)
-  = 4 * 3 * 2 * factorial_recursive(1)
-  = 4 * 3 * 2 * 1 * factorial_recursive(0)
-  = 4 * 3 * 2 * 1 * 1 = 24
+Before:   [ 8,  2,  6,  2,  5 ]
+            ^   ^                 compare neighbours
+After:    [ 2,  8,  6,  2,  5 ]
+                ^   ^             compare the next pair
+...
+End:      [ 2,  6,  2,  5,  8 ]
+                                ^ largest value has reached the end
 ```
 
-Each call has its own `n`. At the base case the calls start returning; the multiplication happens as the waiting calls finish. Test `n = 0` as well as `n = 1` and larger values. Starting the iterative accumulator at `0` would make every product zero, including values that should not be zero.
+One pass does not necessarily finish sorting the whole list: here `6` still precedes `2` and `5`. Continue with additional passes until the algorithm is complete. When comparing `values[i]` and `values[i + 1]`, check that the second index exists. For a list of one element, no comparison is needed.
 
-### Visualization: calls go down, values come back up
+An already sorted list, a reversed list, all equal values and repeated values are useful tests. Strict `>` swaps only when the left value is greater; equal values are not swapped. Bubble sort needs up to `O(n²)` comparisons, so it is suitable for the smaller sorting input in the handout, not for repeatedly scanning very large datasets.
 
-For the same factorial function, imagine each call pausing until the call beneath it finishes:
+### Mutation and returning a list
+
+A function may change the list passed by the caller, or return a separate sorted copy; read its contract. A copy can be made with `values.copy()`. Be careful: `result = values` gives two names for the same list, not a separate list. In either design, return the required result rather than assuming that printing inside the function is the same thing.
+
+## 8. Binary search with repeated values
+
+In the Medium problem, values are distinct and a normal binary search finds the unique index. In some Hard problems, values may repeat and any matching index is not necessarily the first or last one.
 
 ```text
-Calls made                         Values returned
-factorial_recursive(3)  ---- waits ---->  3 * 2 = 6
-  factorial_recursive(2) ---- waits --->  2 * 1 = 2
-    factorial_recursive(1) -- waits -->  1 * 1 = 1
-      factorial_recursive(0) -------->  1   (base case)
+Index:  0  1  2  3  4  5  6  7
+Value:  1  3  3  3  7  9  9  12
+           |-----|
+           three copies of 3
 ```
 
-The base case returns first. Then the call for `1` returns, followed by the call for `2`, and finally the call for `3`. A call does not continue past the recursive expression until the smaller call returns.
+If an equality check finds a `3` in the middle, that only proves there is a match at that position. Whether the search should continue depends on the requested result: first match, last match, number of items, or a neighbouring value are different questions. Keep the candidate range and the meaning of each boundary clear. Indexes begin at zero even when the same value appears several times.
 
-The corresponding loop for `n = 4` also begins with the base value `1`:
+### Boundaries versus positions holding values
 
-| Before or after step | `number` | `result` |
-| --- | ---: | ---: |
-| Before the loop | — | 1 |
-| After multiplying by 1 | 1 | 1 |
-| After multiplying by 2 | 2 | 2 |
-| After multiplying by 3 | 3 | 6 |
-| After multiplying by 4 | 4 | 24 |
-
-When `n = 0`, the loop has no iterations and returns its initial value `1`. This is a useful way to compare an iterative starting state with a recursive base case.
-
-## 9. Return values and recursive calls
-
-Compare these patterns:
-
-```python
-# Uses the value returned by the smaller call
-return current_value + process(smaller_input)
-
-# Calls the function but discards its return value
-process(smaller_input)
-```
-
-The second line does not automatically return the recursive result. Similarly, `print(process(smaller_input))` displays a value but does not return it from the current function.
-
-For debugging, trace on paper first. Temporary diagnostic prints can show the current arguments and when each call returns, but remove them before submitting if they are not part of the required output.
-
-### Helpers and state
-
-A helper function can carry extra state while the required public function keeps the exact parameters in the handout. For instance, an independent recursive sum of a list may use a helper receiving the list and a position. Its base case must be checked **before** reading an index outside the list. Give the helper a docstring too.
-
-Do not rely on a mutable global counter across separate calls: a second call can inherit the first call's state. Parameters and return values make the computation easier to test independently.
-
-## 10. Designing numerical recurrences
-
-A recurrence describes a value in terms of smaller values. Read its indexing carefully: is the first position `0` or `1`? Are there one or two initial values? Does the input mean a position, a count of steps, or a value to be accumulated?
-
-Independent example: a staircase model starts with `T(0) = 2`, and `T(k) = T(k - 1) + 3` for `k > 0`.
-
-| k | 0 | 1 | 2 | 3 | 4 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| T(k) | 2 | 5 | 8 | 11 | 14 |
-
-An iterative approach starts at the initial value and performs the specified number of updates. A recursive approach must return the initial value for `k = 0` and relate `T(k)` to `T(k - 1)`. Test zero updates and one update separately; they often reveal off-by-one errors.
-
-### Visualization: one update per step
-
-For `T(0) = 2` and `T(k) = T(k - 1) + 3`, the value after **three** updates is `11`:
+Consider the list above and the value `5`. The split between values smaller than `5` and values at least `5` is at position `4`:
 
 ```text
-position:     0       1       2       3
-value:        2  -->  5  -->  8  -->  11
-                   +3      +3      +3
+Index:    0  1  2  3 | 4  5  6  7
+Value:    1  3  3  3 | 7  9  9 12
+         smaller than 5 | at least 5
 ```
 
-The iterative state begins at position `0`. After the first update it represents position `1`, not position `0` again. The recursive definition follows the same relationship in the other direction:
+The boundary can also be `0` (nothing is smaller) or the list length (everything is smaller). A boundary equal to the length is meaningful as a position **between** elements, but it is not a valid index to read. A boundary does not by itself mean the target exists.
+
+For repeated entries, distinguish “strictly less than” from “less than or equal to.” For example, in `[1, 3, 3, 3, 7]`, four values are less than or equal to `3`, while only one is strictly less than `3`. Write the comparison carefully and check duplicates at both ends.
+
+## 9. Comparing distances and range endpoints
+
+When comparing a request to two candidate numbers, absolute difference measures distance: `abs(14 - 11)` and `abs(17 - 14)` are both `3`. If the problem gives a tie rule, apply it explicitly; do not rely on the order in which candidates happen to be examined.
+
+When checking a closed range, both endpoints are included. For example, in `[1, 4, 4, 8, 10, 13]`, the values in `[4, 10]` are `4, 4, 8, 10`. Repeated values count individually. A range that contains no list values has count `0`, and an endpoint need not appear in the list.
+
+If a task asks for the nearest value below or above a target, consider exact matches and targets outside the list's minimum and maximum. A nonexistent neighbour and an existing value of `-1` are different: follow the handout's missing-value output. Do not use `-1` as a Python list index when it is an absence marker.
+
+## 10. More than one query
+
+Some problems have a sorted list followed by `q` separate requests. Read the line containing `n` and `q`, read the list once, and then process exactly `q` lines in order. A query may have one value or two values; follow your section's input format.
 
 ```text
-T(3) = T(2) + 3
-     = (T(1) + 3) + 3
-     = ((T(0) + 3) + 3) + 3
-     = 11
+List:       [2, 6, 10, 15]
+Requests:   6, then 3, then 15
+Output:     one line for the first request
+            one line for the second request
+            one line for the third request
 ```
 
-For `k = 0`, there are zero arrows and the answer is the initial value. Write down which step your variables represent before and after an update; this helps avoid an extra or missing iteration.
+The diagram shows the output order, not the answers to a specific task. When `n` and `q` are both large, a fresh linear scan for every query can require up to `n * q` comparisons; a logarithmic search per query is much more practical. Do not print prompts or debugging lines between answers.
 
-For a sequence depending on **two** earlier terms, keep the two positions distinct and check both initial cases. Do not replace a required recursive implementation with a loop or a closed-form formula.
+## 11. Test ideas for all sections
 
-### Repeated calls and performance
-
-Some recursive definitions make two calls at each level and recompute the same smaller values many times. Such a direct implementation can grow exponentially; a loop keeping only the necessary previous values can be much faster. Memoization stores previous results and can reduce repeated work, but only use it if it is consistent with the requested method and course rules. Do not assume every recursive algorithm has logarithmic running time: that property depends on how the problem is divided.
-
-For a small independent two-branch recurrence, suppose `R(0) = R(1) = 1` and `R(k) = R(k - 1) + R(k - 2)` for `k >= 2`. Its call tree for `R(4)` contains repeated subproblems:
-
-```text
-                       R(4)
-                    /        \
-                 R(3)        R(2)  <-- calculated again
-                /    \       /   \
-             R(2)   R(1)   R(1)  R(0)
-             /  \
-          R(1)  R(0)
-```
-
-The two `R(2)` calls have the same input but are separate calls in a direct recursive implementation. The two base cases are both needed, and the returned values must be combined according to the definition. This tree illustrates the cost of repetition; it is not a complete solution to an assigned question.
-
-### Multiplication, addition, and zero
-
-The identity value for a repeated sum is `0`; the identity value for a repeated product is `1`. Zero repetitions therefore need careful handling. When a handout prohibits an operator or built-in function, the restriction applies even if a shortcut would produce the same answer. Python integers can represent values larger than fixed 32-bit limits, but the program still needs an efficient method for the stated input range.
-
-## 11. Recursion depth and progress
-
-Every active recursive call uses a stack frame. A chain of calls that reduces a parameter by one has depth proportional to the number of reductions; a binary search that halves its interval has logarithmic depth. Python has a recursion limit, which depends on the environment. Do not assume you can increase it safely or rely on a particular computer's settings.
-
-Test a recursive function on the largest input **allowed by your handout** in the same Python environment you use for submission. Make sure the recursive argument moves toward a base case on every path. For example, `f(n)` calling `f(n)` again without changing anything cannot reach a new base case.
-
-## 12. Strings and matching positions
-
-Strings use zero-based indexing, just like lists. For `text = "planet"`, `text[0]` is `"p"` and `text[len(text) - 1]` is `"t"`. An index one beyond the end is invalid.
-
-When comparing positions from opposite ends, an independent string `"cabac"` gives these pairs:
-
-| Left index | Right index | Characters |
-| ---: | ---: | --- |
-| 0 | 4 | `c`, `c` |
-| 1 | 3 | `a`, `a` |
-
-The middle character at index 2 has no different partner. For even lengths there is no single middle character. For a one-character string, there are no distinct opposite-end pairs. A two-character string has one pair. Make sure each pair is processed once if the task counts pairs.
-
-### Visualization: odd and even lengths
-
-```text
-Odd length:   index     0   1   2   3   4
-              text      r   a   d   a   r
-                        |-----------|
-                            |---|
-                                ^
-                        middle: no distinct partner
-
-Even length:  index     0   1   2   3   4   5
-              text      c   o   l   o   u   r
-                        |-------------------|
-                            |-----------|
-                                |---|
-```
-
-In the even example, the pairs are `(c, r)`, `(o, u)`, and `(l, o)`. The example only shows how positions are paired; a task decides what to do when a pair matches or differs. If the left and right positions have met or crossed, there are no more **distinct** pairs to examine.
-
-### Cleaning is a separate decision
-
-Some tasks compare text after changing case or removing spaces; others use the original characters. Follow the specified order. For example:
-
-```python
-message = "A b C"
-print(message.lower())             # a b c
-print(message.replace(" ", ""))   # AbC
-```
-
-`lower()` returns a new string; it does not change the original. `replace(" ", "")` removes ordinary space characters, while `split()` and `join()` have different whitespace behavior. Only use the transformation and input characters the problem specifies. Case conversion is not a reason to delete punctuation or digits unless the task says so.
-
-### Counting and character membership
-
-To count an event, start at zero and add one only when the event happens. Consider a target at the first or last position, repeated targets, and no occurrences. `"A"` and `"a"` are different strings unless the comparison first normalizes case. If a problem forbids `count()`, do not hide that operation in a helper; use the required approach.
-
-### Visualization: a counter changes only on a match
-
-In the independent text `"map-marker"`, suppose the event is seeing a hyphen `-`:
-
-```text
-Character:   m   a   p   -   m   a   r   k   e   r
-Event?       no  no  no  yes  no  no  no  no  no  no
-Count:        0   0   0   1    1   1   1   1   1   1
-```
-
-The final count is `1`. If no character matched, it would remain `0`. For a different task, define the event according to that task before writing the condition; the table is a way to trace state, not a complete lab implementation.
-
-### Recursion on a shrinking range
-
-A helper can represent unfinished work with two positions. The following drawing shows how a range shrinks; it does not decide what a particular lab function should return:
-
-```text
-text:       p   q   r   s   t   u
-indexes:    0   1   2   3   4   5
-call 1:     L-------------------R     L = 0, R = 5
-call 2:         L-----------R         L = 1, R = 4
-call 3:             L---R             L = 2, R = 3
-next:               R   L             L = 3, R = 2: crossed
-```
-
-Decide the result for the completed range before reading positions outside it. When combining information from a recursive call, remember that each call must return the result for its own range.
-
-## 13. Comparing iterative and recursive results
-
-For Problems 2 and 3, the two required functions should solve the same task using different methods. Test them with the **same input**, compare their returned values, then check both against the handout's definition. Two functions returning the same wrong answer do not prove correctness.
-
-Build functions before adding the final input/output code. Call each function directly on small cases, including base cases. Then check the complete program's required line count and labels. A correct function can still fail a test if it prints extra debugging text or the main program displays the wrong variable.
-
-## 14. Test ideas for all sections
-
-The following are categories to try with valid inputs; consult your own handout for exact bounds and expected values.
+The following are categories to try with valid inputs. Consult your section's handout for exact bounds and expected values.
 
 | Topic | Cases to check |
 | --- | --- |
-| Sorted search | One item, target present and absent, first and last items, target between neighbours, target below the minimum or above the maximum, negative values, largest allowed list. |
-| Numerical calculation | Zero and one step, minimum and maximum permitted parameters, results that stay zero or one, large results, and every stated initial condition. |
-| Text comparison | One character, even and odd lengths, equal and different opposite-end pairs, differences close to a permitted threshold, and the maximum permitted length. |
-| Text counting | Target absent, one occurrence, every character matching, target at either end, mixed case where allowed, and the maximum permitted length. |
-| Input/output | Whole lines with spaces where allowed, exact labels and capitalization, correct number of lines, no input prompts or debugging prints. |
+| Sorting | One value, already sorted, reverse order, all equal, duplicates, negative numbers, and the largest allowed input. |
+| Exact search | One item present or absent; first, middle and last item; target between neighbours or outside both ends. |
+| Repeated values | All values equal; a group of duplicates at the beginning or end; target absent between groups. |
+| Bounds and ranges | Exact endpoints, lower and upper outside the list, a single-value range, and a range containing no values. |
+| Neighbours and distances | Exact match, missing neighbour, one-item list, equal distances, negative values, and large differences. |
+| Multiple queries | `q = 1`, repeated requests, requests in different orders, and the maximum allowed number of requests. |
+| Input/output | Required line count, single spaces, missing-value spelling, no prompts, and no extra debugging output. |
 
-For a result that must be a Boolean, check both `True` and `False` cases. For a threshold, test one below, exactly at, and one above it **when those inputs are permitted**. Do not add invalid-input requirements to a problem that guarantees valid input.
-
-## 15. Debugging checklist
+## 12. Debugging checklist
 
 | Symptom | What to inspect |
 | --- | --- |
-| Search never stops | Do `low` or `high` exclude the middle index on every unsuccessful comparison? |
-| First or last item is missed | Are both interval ends included, and does the loop run when `low == high`? |
-| `IndexError` | Did you use `len(items)` as an index, or read a string position before checking the base case? |
-| `RecursionError` | Is there a reachable base case? Does every call make progress? Is recursion depth suitable for the largest input? |
-| A function produces `None` | Does every intended path execute `return`? Did you print a value instead of returning it? |
-| Only the recursive version is wrong | Are base cases correct? Is the smaller result returned or combined correctly? |
-| Both versions disagree | Trace both on the smallest failing example; check the definition before deciding which is correct. |
-| Local tests pass, judge rejects | Check whitespace, labels, capitalization, input line order, hidden assumptions, and all stated limits. |
+| Sorting misses an element | Did the last adjacent comparison access the correct pair? Did all passes run? |
+| Duplicates disappear | Does the program preserve every input value, including repeated values? |
+| Search never stops | Does every unsuccessful comparison shrink the interval? |
+| First or last item is missed | Are the interval ends handled consistently, including `low == high` for an inclusive interval? |
+| `IndexError` | Did a boundary equal `len(values)` or become negative before it was used as an index? |
+| Wrong result for duplicates | Does the search require the first, last, or any matching position? |
+| Wrong tie or missing neighbour | Are the tie and absence rules implemented as stated? Is `-1` a marker or an actual value? |
+| A function produces `None` | Does every path return the required value, rather than just printing it? |
+| Judge rejects otherwise plausible output | Check input order, required algorithm, output formatting and maximum input sizes. |
 
-## 16. Optional extra practice
+## 13. Optional extra practice
 
-These tasks are independent of the assigned lab problems:
+These exercises are independent of the assigned problems:
 
-1. **Recursive digit sum:** For a non-negative integer, return the sum of its decimal digits. Compare a loop with a recursive approach. Consider `0`, numbers ending in zero, and a single digit.
-2. **Search trace:** For a sorted list of distinct integers, write down the values of `low`, `mid`, and `high` on paper while searching for a number that is absent. Try a one-element list as well as a longer list.
-3. **Factorial comparison:** Adapt the factorial example to return the result without printing inside either function. Compare the two approaches for `0`, `1`, and `6`.
-4. **Recursive greatest common divisor:** For non-negative integers, research the Euclidean rule `gcd(a, b) = gcd(b, a % b)` when `b != 0`. Identify the base case and explain why the process stops. Try cases where one input is zero.
+1. Trace bubble sort by hand on `[7, 4, 4, 1]`. After each comparison, write down the list and whether a swap occurred.
+2. Search a sorted list for a value that is absent between two neighbours. Record `low`, `high`, and `mid` at every step.
+3. In `[2, 2, 5, 8, 8, 8, 11]`, mark the split before the first value that is at least `6`; repeat for `0` and `20`.
+4. Create a collection of small test lists and compare your own bubble sort result with Python's `sorted()` **in a separate local test**, even when the submitted function is not allowed to use it.
 
-## 17. Submission checklist
+## 14. Submission checklist
 
-- [ ] I used the official question sheet for my own section and completed all three problems.
-- [ ] Problem 1 uses the required iterative binary search; both parts of Problems 2 and 3 use their required methods.
-- [ ] My functions have the specified names, parameters, return values, and docstrings, including any helpers.
-- [ ] I tested ordinary inputs, base cases, boundary cases, and the largest allowed inputs.
-- [ ] My output matches the requested line count, labels, spaces, and capitalization, with no extra prompts or debug output.
+- [ ] I used the official question sheet for my section and completed all three problems.
+- [ ] Problem 1 uses bubble sort; Problems 2 and 3 use the binary search methods required by the handout.
+- [ ] My functions have the specified names, parameters, return values, and docstrings, including helpers.
+- [ ] I tested ordinary inputs, duplicates where allowed, missing targets, boundary values, and large inputs.
+- [ ] My output matches the requested line count, spaces and capitalization, with no extra prompts or debug output.
 - [ ] I saved one Python file per problem using the naming format in the handout and submitted the same files to both Codeforces and Canvas.
 
 ## Further reading
