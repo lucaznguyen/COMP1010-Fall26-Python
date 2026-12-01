@@ -4,13 +4,13 @@
 
 **Preparation:** Sorting and algorithm design from Lecture 17, binary search from Lecture 18, and functions, lists, conditions, and loops from earlier lectures.
 
-This guide supports **IPRFAL261–IPRFAL264**. It uses independent examples to explain the ideas behind the lab, including boundary cases and debugging techniques. Use the official Lab 10 handout for your section: each section has its own problem contexts and function requirements.
+This guide describes the revised Lab 10 for **IPRFAL261**. It uses independent examples to explain the ideas behind the lab, including boundary cases and debugging techniques. Other sections should follow their own official handouts.
 
 The lab has **three problems**: Problem 1 is sorting (Easy), Problem 2 is exact binary search (Medium), and Problem 3 is a binary search application (Hard). Submit the same three Python 3 files to both Codeforces and Canvas, following the official instructions.
 
 ## What you should be able to do
 
-- Sort a list of integers using bubble sort and preserve repeated values.
+- Sort a list of integers in a small range using frequency counts and preserve repeated values.
 - Search a sorted list by narrowing an interval.
 - Explain what `low`, `high`, and `mid` mean and identify when a target is missing.
 - Interpret duplicate values, range endpoints, neighbouring values, and tie rules.
@@ -178,45 +178,48 @@ At each unsuccessful comparison, roughly half of the remaining interval is disca
 
 Avoid slicing the list repeatedly if the function must return an index in the original list: a sliced list has new local indexes and copying it also costs extra time and memory.
 
-## 7. Sorting: put values in order
+## 7. Sorting by counting values
 
-Sorting arranges values according to a rule. For ascending integer order, smaller values come first; equal values remain present. Negative values come before zero and positive values.
+Sorting arranges values according to a rule. For ascending integer order, smaller values come first, and repeated values remain in the result.
+
+When all numbers come from a **small known range**, one approach is counting sort: record how many times each value appears, then read those counts in order. This is different from the comparison-based sorts practised in Lab 9. The range matters: allocating a count for every possible number is not practical if values can be extremely far apart.
+
+### An independent example
+
+Suppose a small game records numbers from `0` to `5`:
 
 ```text
-Before:  8   2   6   2   5
-After:   2   2   5   6   8
+Original values:  [4, 1, 3, 1, 0, 4, 2]
+
+Possible value:     0   1   2   3   4   5
+Frequency:          1   2   1   1   2   0
+                    |   |   |   |   |
+Sorted values:      0   1 1 2   3   4 4
 ```
 
-Sorting does not mean deleting duplicates. Check the number of values before and after: both lists contain five values, including two copies of `2`. Follow the assigned method: if the handout requires bubble sort, using `sorted()` or `.sort()` instead does not meet that requirement.
+The frequency of `1` is `2`, so `1` appears twice in the sorted list. The frequency of `5` is `0`, so it does not appear. Reading the frequencies from `0` through `5` produces `[0, 1, 1, 2, 3, 4, 4]`. Seven input values produce seven output values.
 
-### Bubble sort: one complete pass
+To trace how frequencies change, start with a separate counter for each possible value:
 
-Bubble sort compares neighbouring values and swaps them when they are out of ascending order. In this independent example, start with `[8, 2, 6, 2, 5]`:
-
-| Action | List after the action |
+| Value read | Frequency table for 0 through 5 |
 | --- | --- |
-| Compare 8 and 2; swap | `[2, 8, 6, 2, 5]` |
-| Compare 8 and 6; swap | `[2, 6, 8, 2, 5]` |
-| Compare 8 and 2; swap | `[2, 6, 2, 8, 5]` |
-| Compare 8 and 5; swap | `[2, 6, 2, 5, 8]` |
+| Before reading | `[0, 0, 0, 0, 0, 0]` |
+| `4` | `[0, 0, 0, 0, 1, 0]` |
+| `1` | `[0, 1, 0, 0, 1, 0]` |
+| `3` | `[0, 1, 0, 1, 1, 0]` |
+| `1` | `[0, 2, 0, 1, 1, 0]` |
 
-```text
-Before:   [ 8,  2,  6,  2,  5 ]
-            ^   ^                 compare neighbours
-After:    [ 2,  8,  6,  2,  5 ]
-                ^   ^             compare the next pair
-...
-End:      [ 2,  6,  2,  5,  8 ]
-                                ^ largest value has reached the end
-```
+The table shows only the first four values; continue the same idea for the rest. These are independent examples rather than the assigned inputs.
 
-One pass does not necessarily finish sorting the whole list: here `6` still precedes `2` and `5`. Continue with additional passes until the algorithm is complete. When comparing `values[i]` and `values[i + 1]`, check that the second index exists. For a list of one element, no comparison is needed.
+### Boundary cases and efficiency
 
-An already sorted list, a reversed list, all equal values and repeated values are useful tests. Strict `>` swaps only when the left value is greater; equal values are not swapped. Bubble sort needs up to `O(n²)` comparisons, so it is suitable for the smaller sorting input in the handout, not for repeatedly scanning very large datasets.
+- A value can appear once, many times, or not at all. Do not drop duplicates.
+- Include **both** ends of the stated value range. If possible values are from `0` through `5`, six counters are needed, including index `5`.
+- With one input value, the output has that same value. If all values are equal, it has the same number of copies.
+- Reading the values takes time proportional to the number of inputs, while reading the counters takes time proportional to the range size. For range size `k` and `n` input values, the approach uses `O(n + k)` time and `O(k)` counting space, plus the output list if one is created.
+- A function may construct a new list or change an existing list; follow the handout's return requirement. `return` and `print` have different purposes.
+- Follow any restrictions on built-in sorting functions in the handout.
 
-### Mutation and returning a list
-
-A function may change the list passed by the caller, or return a separate sorted copy; read its contract. A copy can be made with `values.copy()`. Be careful: `result = values` gives two names for the same list, not a separate list. In either design, return the required result rather than assuming that printing inside the function is the same thing.
 
 ## 8. Binary search with repeated values
 
@@ -267,9 +270,9 @@ Output:     one line for the first request
 
 The diagram shows the output order, not the answers to a specific task. When `n` and `q` are both large, a fresh linear scan for every query can require up to `n * q` comparisons; a logarithmic search per query is much more practical. Do not print prompts or debugging lines between answers.
 
-## 11. Test ideas for all sections
+## 11. Test ideas
 
-The following are categories to try with valid inputs. Consult your section's handout for exact bounds and expected values.
+The following are categories to try with valid inputs. Consult the section 261 handout for exact bounds and expected values.
 
 | Topic | Cases to check |
 | --- | --- |
@@ -285,7 +288,7 @@ The following are categories to try with valid inputs. Consult your section's ha
 
 | Symptom | What to inspect |
 | --- | --- |
-| Sorting misses an element | Did the last adjacent comparison access the correct pair? Did all passes run? |
+| Sorting misses an element | Are the frequency counters initialized for every allowed value and read in ascending order? |
 | Duplicates disappear | Does the program preserve every input value, including repeated values? |
 | Search never stops | Does every unsuccessful comparison shrink the interval? |
 | First or last item is missed | Are the interval ends handled consistently, including `low == high` for an inclusive interval? |
@@ -299,15 +302,15 @@ The following are categories to try with valid inputs. Consult your section's ha
 
 These exercises are independent of the assigned problems:
 
-1. Trace bubble sort by hand on `[7, 4, 4, 1]`. After each comparison, write down the list and whether a swap occurred.
+1. Count and sort the values `[3, 1, 3, 0, 2]`, assuming the allowed range is `0` through `3`. Write down the frequency table first.
 2. Search a sorted list for a value that is absent between two neighbours. Record `low`, `high`, and `mid` at every step.
 3. In `[2, 2, 5, 8, 8, 8, 11]`, mark the split before the first value that is at least `6`; repeat for `0` and `20`.
-4. Create a collection of small test lists and compare your own bubble sort result with Python's `sorted()` **in a separate local test**, even when the submitted function is not allowed to use it.
+4. Create a collection of small test lists and compare your own counting-sort result with Python's `sorted()` **in a separate local test**, even when the submitted function is not allowed to use it.
 
 ## 14. Submission checklist
 
 - [ ] I used the official question sheet for my section and completed all three problems.
-- [ ] Problem 1 uses bubble sort; Problems 2 and 3 use the binary search methods required by the handout.
+- [ ] Problem 1 uses counting sort; Problems 2 and 3 use the binary search methods required by the handout.
 - [ ] My functions have the specified names, parameters, return values, and docstrings, including helpers.
 - [ ] I tested ordinary inputs, duplicates where allowed, missing targets, boundary values, and large inputs.
 - [ ] My output matches the requested line count, spaces and capitalization, with no extra prompts or debug output.
